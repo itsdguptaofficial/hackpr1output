@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SKILL SWAP</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a href="#app" class="skip-link">Skip to main content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#/" class="wordmark">SKILL SWAP</a>
+      <nav id="main-nav" aria-label="Main navigation"></nav>
+    </div>
+  </header>
+  <main id="app" class="container" tabindex="-1"></main>
+  <div id="live-region" class="sr-only" aria-live="polite"></div>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a href="#/privacy">Privacy notice</a>
+      <button type="button" id="reset-demo-btn" class="btn-link">Reset demo data</button>
+    </div>
+  </footer>
+  <dialog id="confirm-dialog" aria-labelledby="dialog-title">
+    <h2 id="dialog-title">Confirm action</h2>
+    <p id="dialog-message"></p>
+    <div class="dialog-actions">
+      <button type="button" id="dialog-cancel" class="btn btn-secondary">Cancel</button>
+      <button type="button" id="dialog-confirm" class="btn btn-destructive">Confirm</button>
+    </div>
+  </dialog>
+  <script type="module" src="js/router.js"></script>
+</body>
+</html>
