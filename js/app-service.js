@@ -271,3 +271,122 @@ export function confirmCompletion(reqId, userId) {
   saveState(state);
   return { ok: true, data: req, errors: {} };
 }
+
+export function submitReview(swapId, reviewerId, rating, comment = "") {
+  const state = getState();
+  const req = state.swapRequests.find((r) => r.id === swapId);
+  if (!req || req.status !== "Completed") {
+    return { ok: false, data: null, errors: { form: "Only completed swaps can be reviewed." } };
+  }
+  if (req.senderId !== reviewerId && req.receiverId !== reviewerId) {
+    return { ok: false, data: null, errors: { form: "Only swap participants can leave a review." } };
+  }
+  const existing = state.reviews.find((rv) => rv.swapId === swapId && rv.reviewerId === reviewerId);
+  if (existing) {
+    return { ok: false, data: null, errors: { form: "You already reviewed this swap." } };
+  }
+  const numRating = Number(rating);
+  if (numRating < 1 || numRating > 5) {
+    return { ok: false, data: null, errors: { rating: "Rating must be between 1 and 5." } };
+  }
+  const revieweeId = req.senderId === reviewerId ? req.receiverId : req.senderId;
+  const review = {
+    id: "rev-" + Date.now(),
+    swapId,
+    reviewerId,
+    revieweeId,
+    rating: numRating,
+    comment: comment.trim(),
+    createdAt: new Date().toISOString()
+  };
+  state.reviews.push(review);
+  saveState(state);
+  return { ok: true, data: review, errors: {} };
+}
+
+export function getTrustSummary(userId) {
+  const state = getState();
+  const userReviews = state.reviews.filter((rv) => rv.revieweeId === userId);
+  if (userReviews.length === 0) {
+    return { average: null, count: 0, label: "New" };
+  }
+  const sum = userReviews.reduce((acc, rv) => acc + rv.rating, 0);
+  const avg = Math.round((sum / userReviews.length) * 10) / 10;
+  return { average: avg, count: userReviews.length, label: `${avg} from ${userReviews.length} reviews` };
+}
+
+export function createReport({ reporterId, targetUserId, targetListingId = null, reason, description }) {
+  const state = getState();
+  if (!reason || !reason.trim()) {
+    return { ok: false, data: null, errors: { reason: "Reason is required." } };
+  }
+  const report = {
+    id: "rep-" + Date.now(),
+    reporterId,
+    targetUserId,
+    targetListingId,
+    reason: reason.trim(),
+    description: (description || "").trim(),
+    status: "Open",
+    createdAt: new Date().toISOString(),
+    resolvedBy: null,
+    resolvedAt: null
+  };
+  state.reports.push(report);
+  saveState(state);
+  return { ok: true, data: report, errors: {} };
+}
+
+export function adminAction(adminId, reportId, action, note = "") {
+  const state = getState();
+  const admin = state.users.find((u) => u.id === adminId && u.role === "admin");
+  if (!admin) {
+    return { ok: false, data: null, errors: { form: "Admin access required." } };
+  }
+  const report = state.reports.find((r) => r.id === reportId);
+  if (!report) {
+    return { ok: false, data: null, errors: { form: "Report not found." } };
+  }
+  if (action === "ban") {
+    const target = state.users.find((u) => u.id === report.targetUserId);
+    if (target) target.isBanned = true;
+  } else if (action === "remove_listing" && report.targetListingId) {
+    const listing = state.offered.find((o) => o.id === report.targetListingId);
+    if (listing) listing.isActive = false;
+  }
+  const now = new Date().toISOString();
+  report.status = "Resolved";
+  report.resolvedBy = adminId;
+  report.resolvedAt = now;
+  state.moderationActions.push({
+    id: "mod-" + Date.now(),
+    adminId,
+    targetUserId: report.targetUserId,
+    type: action,
+    note: note.trim(),
+    createdAt: now
+  });
+  saveState(state);
+  return { ok: true, data: report, errors: {} };
+}
+
+export function getAdminStats() {
+  const state = getState();
+  const totalUsers = state.users.filter((u) => u.role !== "admin").length;
+  const activeSwaps = state.swapRequests.filter((r) => r.status === "Pending" || r.status === "Accepted").length;
+  const completedSwaps = state.swapRequests.filter((r) => r.status === "Completed").length;
+
+  const counts = {};
+  for (const off of state.offered.filter((o) => o.isActive)) {
+    counts[off.skillId] = (counts[off.skillId] || 0) + 1;
+  }
+  const popularSkills = Object.entries(counts)
+    .map(([skillId, count]) => {
+      const skill = state.skills.find((s) => s.id === skillId);
+      return { name: skill ? skill.name : skillId, count };
+    })
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
+
+  return { totalUsers, activeSwaps, completedSwaps, popularSkills };
+}
