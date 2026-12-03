@@ -3,6 +3,7 @@ import { initStore, getCurrentUser, resetDemoData } from "./store.js";
 import { logOut } from "./app-service.js";
 import { renderLanding, renderBrowse, renderPublicProfile, renderAuth, renderPrivacy } from "./views/visitor.js";
 import { renderMatches, renderRequests, renderProfile } from "./views/student.js";
+import { renderAdminReports, renderAdminStats } from "./views/admin.js";
 
 const app = document.getElementById("app");
 const nav = document.getElementById("main-nav");
@@ -83,6 +84,10 @@ export function renderRoute() {
     renderRequests(app, user, renderRoute);
   } else if (hash === "#/profile" && user) {
     renderProfile(app, user, renderRoute);
+  } else if (hash === "#/admin/reports" && user && user.role === "admin") {
+    renderAdminReports(app, user, renderRoute);
+  } else if (hash === "#/admin/stats" && user && user.role === "admin") {
+    renderAdminStats(app);
   } else {
     const h1 = document.createElement("h1");
     h1.textContent = "View coming soon";
