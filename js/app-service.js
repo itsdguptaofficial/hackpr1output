@@ -200,7 +200,7 @@ export function getMutualMatches(userId) {
       overlappingDays
     });
   }
-  return matches;
+  return matches.sort((a, b) => b.overlappingDays.length - a.overlappingDays.length);
 }
 
 export function createRequest({ senderId, receiverId, offeredSkillId, wantedSkillId, proposedTime, message }) {
@@ -389,4 +389,16 @@ export function getAdminStats() {
     .slice(0, 5);
 
   return { totalUsers, activeSwaps, completedSwaps, popularSkills };
+}
+
+export function getBadges(userId) {
+  const state = getState();
+  const completed = state.swapRequests.filter(
+    (r) => r.status === "Completed" && (r.senderId === userId || r.receiverId === userId)
+  ).length;
+  const trust = getTrustSummary(userId);
+  const badges = [];
+  if (completed >= 1) badges.push("Verified Swap");
+  if (trust.average !== null && trust.average >= 4.5) badges.push("Top Rated");
+  return badges;
 }

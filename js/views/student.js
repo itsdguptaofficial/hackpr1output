@@ -9,7 +9,8 @@ import {
   confirmCompletion,
   submitReview,
   createReport,
-  getTrustSummary
+  getTrustSummary,
+  getBadges
 } from "../app-service.js";
 
 function el(tag, className, text) {
@@ -31,7 +32,9 @@ export function renderMatches(container, user) {
   matches.forEach((m) => {
     const card = el("div", "card");
     const trust = getTrustSummary(m.user.id);
-    card.appendChild(el("h2", "", `${m.user.name} · ${trust.label}`));
+    const badges = getBadges(m.user.id);
+    const badgeText = badges.length > 0 ? ` · ${badges.join(", ")}` : "";
+    card.appendChild(el("h2", "", `${m.user.name} · ${trust.label}${badgeText}`));
     const offSkill = state.skills.find((s) => s.id === m.offeredSkillId);
     const wantSkill = state.skills.find((s) => s.id === m.wantedSkillId);
 
